@@ -1,106 +1,123 @@
-function plotIso( Cubes, isolevels , figN )
-% Visualization of Isosurfaces for Gaussian-cube struct object
+function plotIso( Cubes, isolevels , figN , show_bond)
+% Isosurface visualization of Gaussian-cube struct object
 %   Example)
 %      plotIso( Cube, [-0.01, 0.01] )
 %         This will create a two isosurfaces of level ±0.01 in a new figure.
 %
-%      plotIso( Cubes(1:8), [0.01, 0.1, 1], 100) 
+%      plotIso( Cubes(1:8), [0.01, 0.1, 1], 100)
 %         Cubes must be a struct array at least 8 elements in it.
 %         This will create 8 figures from figure(100) to figure(107) with
 %         three isosurfaces of level 0.01, 0.1, and 1.
+%
+% Tip: 
+% Type in the codes below to synchronize the viewing angle of each image.
+%  ax = findobj(groot, 'Type','axes');
+%  hLink = linkprop( ax,  {'CameraPosition', 'CameraTarget', 'CameraUpVector', 'CameraViewAngle'});
 
 arguments
     Cubes     struct
     isolevels double
     figN      double=0
+    show_bond logical=true
 end
-
-iso_clr = cool(numel(isolevels)); 
+% colormap is set to be "cool": cian to magenta
+iso_clr = cool(numel(isolevels));
 
 rad_rgb = load_Colorcode();
 
+% Visualize each Gaussian-cube struct object
 for N = 1:numel(Cubes)
-    
+
     Cube = Cubes(N);
 
     if figN == 0 | mod(figN,1)~=0 % figN=0 or invalid value
-       figure;                    % Create new figure
+        fig = figure;                    % Create new figure
     else
-       figure(N+(figN-1));        % Update figures from index figN
-       clf;
+        fig = figure(N+(figN-1));        % Update figures from index figN
+        clf(fig);
     end
-    hold on
-    
+    ax = axes("Parent",fig);
+    hold(ax, "on");
+
     if isequal( size(Cube.resolution), [1,3])
         % Orthogonal Axes
         % Define Grid system. Array index ordering is ZYX
         [Z,Y,X] = ndgrid( Cube.axis_3 , Cube.axis_2 , Cube.axis_1);
-    
+
     else
         % Non-orthogonal crystal axes
         U = size( Cube.axis_1,2 ); % Axis_1 step
-        V = size( Cube.axis_2,2 ); %            
-        W = size( Cube.axis_3,2 ); %            
-        
+        V = size( Cube.axis_2,2 ); %
+        W = size( Cube.axis_3,2 ); %
+
         [w,v,u] = ndgrid(0:W-1,0:V-1,0:U-1);
-        
+
         X = Cube.resolution(1,1)*u + Cube.resolution(2,1)*v + Cube.resolution(3,1)*w;
         Y = Cube.resolution(1,2)*u + Cube.resolution(2,2)*v + Cube.resolution(3,2)*w;
         Z = Cube.resolution(1,3)*u + Cube.resolution(2,3)*v + Cube.resolution(3,3)*w;
-      
-      % Origin at axis_1(:,1)
+
+        % Origin at axis_1(:,1)
         X = X + Cube.axis_1(1,1);
         Y = Y + Cube.axis_1(2,1);
         Z = Z + Cube.axis_1(3,1);
         clear w v u
     end
-    %% Draw Boundary Box 
+    %% Draw Boundary Box
     bbox = [X(1,1,1),X(end,1,1),X(end,end,1),X(1,end,1),X(1,1,1),nan,X(1,1,end),X(end,1,end),X(end,end,end),X(1,end,end),X(1,1,end),nan,X(1,1,1),X(1,1,end),nan,X(1,end,1),X(1,end,end),nan,X(end,end,1),X(end,end,end),nan,X(end,1,1),X(end,1,end); ...
-            Y(1,1,1),Y(end,1,1),Y(end,end,1),Y(1,end,1),Y(1,1,1),nan,Y(1,1,end),Y(end,1,end),Y(end,end,end),Y(1,end,end),Y(1,1,end),nan,Y(1,1,1),Y(1,1,end),nan,Y(1,end,1),Y(1,end,end),nan,Y(end,end,1),Y(end,end,end),nan,Y(end,1,1),Y(end,1,end); ...
-            Z(1,1,1),Z(end,1,1),Z(end,end,1),Z(1,end,1),Z(1,1,1),nan,Z(1,1,end),Z(end,1,end),Z(end,end,end),Z(1,end,end),Z(1,1,end),nan,Z(1,1,1),Z(1,1,end),nan,Z(1,end,1),Z(1,end,end),nan,Z(end,end,1),Z(end,end,end),nan,Z(end,1,1),Z(end,1,end) ];
-    line( bbox(1,:), bbox(2,:), bbox(3,:),'Color',[0.5 0.5 0.5],'LineWidth',1 )
+        Y(1,1,1),Y(end,1,1),Y(end,end,1),Y(1,end,1),Y(1,1,1),nan,Y(1,1,end),Y(end,1,end),Y(end,end,end),Y(1,end,end),Y(1,1,end),nan,Y(1,1,1),Y(1,1,end),nan,Y(1,end,1),Y(1,end,end),nan,Y(end,end,1),Y(end,end,end),nan,Y(end,1,1),Y(end,1,end); ...
+        Z(1,1,1),Z(end,1,1),Z(end,end,1),Z(1,end,1),Z(1,1,1),nan,Z(1,1,end),Z(end,1,end),Z(end,end,end),Z(1,end,end),Z(1,1,end),nan,Z(1,1,1),Z(1,1,end),nan,Z(1,end,1),Z(1,end,end),nan,Z(end,end,1),Z(end,end,end),nan,Z(end,1,1),Z(end,1,end) ];
+    line(ax, bbox(1,:), bbox(2,:), bbox(3,:),'Color',[0.5 0.5 0.5],'LineWidth',1 )
 
     %% Visualize Configuration
     Atom = Cube.config{:,1}; % Must be Integers
     Atom(Atom>=96) = 96;
 
-    scatter3( Cube.config{:,3}, Cube.config{:,4}, Cube.config{:,5}, ...
+    scatter3(ax, Cube.config{:,3}, Cube.config{:,4}, Cube.config{:,5}, ...
         rad_rgb(Atom,1).^2 *100, ... % Atom sizes
         rad_rgb(Atom,2:4), ... % Atom coloring
         'filled')
     grid on
-    xlabel('X');
-    ylabel('Y');
-    zlabel('Z');
-    title({Cube.title, Cube.subtitle})
+    xlabel(ax,'X');
+    ylabel(ax,'Y');
+    zlabel(ax,'Z');
+    title(ax,{Cube.title, Cube.subtitle})
+
+    %% Visualize Bonds if show_bond = true(defualt)
+    if show_bond
+        Bond_lines = Find_Bonds(Cube.config, rad_rgb(:,1) );
+        line(ax, Bond_lines(1,:), Bond_lines(2,:), Bond_lines(3,:), ...
+            'Color','k','LineStyle','-','LineWidth',1.5);
+    end
+
     %% Show Isosurface
     data = Cube.cubedat;
-   
+    a    = 1/(1+numel(isolevels)) ;
     for n = 1:numel(isolevels)
         iso = isolevels(n);
-        
+
         p = isosurface( permute(X,[2,3,1]), ... % z,y,x-order to y,x,z-order for Matlab's isosurface function
-                        permute(Y,[2,3,1]), ...
-                        permute(Z,[2,3,1]), ...
-                        permute(data,[2,3,1]), iso); 
+            permute(Y,[2,3,1]), ...
+            permute(Z,[2,3,1]), ...
+            permute(data,[2,3,1]), iso);
 
         patch('Faces',p.faces,'Vertices',p.vertices, ...
-            'FaceAlpha',0.5 ,...
+            'FaceAlpha', a ,...
             'EdgeColor','none',...
             'FaceColor',iso_clr(n,:))
     end
 
-    axis equal tight
-    view(3);
+    axis equal tight %vis3d
+    view(ax,3);
+    
 end
 end
 
 %% Atomic Radii and Color codes from VESTA
 function rad_rgb = load_Colorcode()
-  % rad_rgb(:,1)  = radii, 
-  % rad_rgb(:,2:4)= RGB code
-rad_rgb = ... 
-  [	0.46	1.00000	0.80000	0.80000	;... % H
+% rad_rgb(:,1)  = radii,
+% rad_rgb(:,2:4)= RGB code
+rad_rgb = ...
+    [	0.46	1.00000	0.80000	0.80000	;... % H
     1.22	0.98907	0.91312	0.81091	;... % He
     1.57	0.52731	0.87953	0.4567	;... % Li
     1.12	0.37147	0.8459	0.48292	;... % Be
@@ -108,7 +125,7 @@ rad_rgb = ...
     0.77	0.5043	0.28659	0.16236	;... % C
     0.74	0.69139	0.72934	0.9028	;... % N
     0.74	0.99997	0.01328	0.00	;... % O
-    0.72	0.69139	0.72934	0.9028	;... % F 
+    0.72	0.69139	0.72934	0.9028	;... % F
     1.60	0.99954	0.21788	0.71035	;... % Ne
     1.91	0.97955	0.86618	0.23787	;... % Na
     1.60	0.98773	0.48452	0.0847	;... % Mg
@@ -157,7 +174,7 @@ rad_rgb = ...
     2.72	0.05872	0.99922	0.72578	;... % Cs
     2.24	0.11835	0.93959	0.17565	;... % Ba
     1.88	0.3534	0.77057	0.28737	;... % La
-    1.82	0.82055	0.99071	0.02374	;... % 
+    1.82	0.82055	0.99071	0.02374	;... %
     1.82	0.9913	0.88559	0.02315	;...
     1.82	0.98701	0.5556	0.02744	;...
     1.81	0	0	0.96	;...
@@ -196,4 +213,36 @@ rad_rgb = ...
     1.64	0.3	0.3	0.3	;...
     1.73	0.3	0.3	0.3	;...
     0.8	0.3	0.3	0.3	];
+end
+%% Find bonds and create the coordinates for bonding-lines.
+function Bonds_xyz = Find_Bonds(Config_Table , atom_radii )
+b0 = 1; % Put 0.527... if the Config is in Bohr unit
+
+N_atoms = size(Config_Table,1);
+
+Bonds_xyz = nan(3,1);
+
+for a1 = 1:N_atoms-1
+    r1 = b0 * atom_radii( Config_Table{a1,1} );
+    pos_1 = Config_Table{a1,3:5};
+
+    % Vectorized code
+    a2s = a1+1:size(Config_Table,1);
+    r2s = b0 * atom_radii( Config_Table{a2s,1} );
+    pos_2s = Config_Table{a2s,3:5};
+
+    r_threshold = (r1 + r2s)*1.15; % safty factor of +15%
+    R12 = sqrt( sum( (pos_2s - pos_1).^2 ,2) );
+
+    bonded = r_threshold > R12;
+    bonded = reshape(bonded, 1,[]); % as a row
+
+    for a2 = a1 + find(bonded) % Add a1 for counting in index shifting due to > a1+1:size(Config_Table,1)
+        pos_2 = Config_Table{a2,3:5};
+        Bonds_xyz = [Bonds_xyz,pos_1(:),pos_2(:), nan(3,1)];
+    end
+end
+
+Bonds_xyz = Bonds_xyz(:,2:end-1); % Truncate first,last nan-column
+
 end
